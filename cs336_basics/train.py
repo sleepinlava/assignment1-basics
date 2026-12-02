@@ -137,7 +137,7 @@ def full_train(
         # 使用t + run_times的目的
         # 因为我们这里实际上要实现在整个周期上进行学习率的正弦调节
         # 如果只使用t的话会丢失前面学习率的调节
-        if acc > total_acc:
+        if acc > total_acc and single_loss > train_loss:
             single_loss = min(single_loss, train_loss)
             total_acc = max(acc, total_acc)
             save_checkpoint(model, opt, t, output_path)
@@ -189,14 +189,23 @@ if __name__ == "__main__":
         "eps": (1e-8),
         "device": torch.device("cpu"),
         "batch_size": 8,
-        "train_context_length": 128,
+        "train_context_length": 64,
     }
 
-    model = transformer_lm(50257, 128, 2, 128, 4, 352, 10000.0, device=hyper_params["device"])
+    model = transformer_lm(
+        hyper_params["vocab_size"],
+        hyper_params["context_length"],
+        hyper_params["num_layers"],
+        hyper_params["d_model"],
+        hyper_params["num_heads"],
+        hyper_params["d_ff"],
+        hyper_params["theta"],
+        device=hyper_params["device"],
+    )
 
     full_train(
-        "/home/sleepinlava/Projects/python/cs336/assignment1-basics/weights/tinystories_train.bin",
-        "/home/sleepinlava/Projects/python/cs336/assignment1-basics/weights/tinystories_valid.bin",
+        "/home/sleepinlava/Projects/python/cs336/assignment1-basics/weights/gpt_train.bin",
+        "/home/sleepinlava/Projects/python/cs336/assignment1-basics/weights/gpt_valid.bin",
         "/home/sleepinlava/Projects/python/cs336/assignment1-basics/weights/tinystories_test.pth",
         5000,
         model,

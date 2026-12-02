@@ -182,3 +182,8 @@ cs336_basics/effiency
 
 .vscode
 .zed
+cross_entropy_fix.md
+.gitignore
+loss.png
+cs336_debugging_notes.md
+loss.png

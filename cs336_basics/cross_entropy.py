@@ -19,12 +19,26 @@ def cross_entropy(logits: torch.Tensor, tagert: torch.Tensor) -> torch.Tensor:
     logits = logits.to(torch.float32)
 
     max = logits.max(dim=-1, keepdim=True).values
+    # logits.shape ==> logits[batch(第几个chunks), seq_len(chunks里面具体的字符的位置), vocab_size(perd the token)]
+    # target.shape ==> answer[batch(第几个chunks), seq_len(chunks里面具体的字符)
+    # 对齐的目标 ==> answer_batch = logits_batch, seq_len_anwser = seq_len_anwser, 只计算 vocab_size_logtis 和 vocab_size_targe 之间的损失
+    # max = lotigs[batch(第几个chunks), seq_len(chunks里面具体的字符的位置), 1]
+    # 现在的logits的索引方法反而会导致一件事 ==> 最前面多了一个维度batch
 
     stable_log = torch.log(torch.exp(logits - max).sum(dim=-1))
 
-    length_target = torch.arange(logits.size(-2))
+    # length_target = torch.arange(logits.size(-2))
 
-    result = (max.squeeze(-1) + stable_log - logits[..., length_target, tagert]).mean()
+    # result = (max.squeeze(-1) + stable_log - logits[..., tagert]).mean()
+
+    logits_select = logits.gather(-1, tagert.unsqueeze(-1)).squeeze(-1)
+
+    result = (max.squeeze(-1) + stable_log - logits_select).mean()
+
+    # 这里原来触发了广播机制，从而静默的引发模型训练错误的问题
+    # 本来计算完成的 logits.shape[B, T] 原来的logits.shape就是正确的
+    # 原来减法写作[..., B,T]，触发广播机制，从而静默产生bugs
+
     # 为什么这里需要删掉最后一个维度呢？
     # 由于我们max的shape=(batch, seq_len, 1) 数学上的形状符合logits
     # 但是后面我们求和一系列的操作，使得logits塌缩成为(batch, seq_len)这个维度
@@ -35,39 +49,9 @@ def cross_entropy(logits: torch.Tensor, tagert: torch.Tensor) -> torch.Tensor:
 
 
 if __name__ == "__main__":
-    pass
     # pass
-    # a = torch.rand([4,4,4])
-    # a = torch.arange(8).reshape(2, 2, 2)
-    # print(a)
-    # print(a.sum(dim=-1, keepdim=True))
-    # print(a.sum())
-    # print(a)
-    # # print(a[...,-1])
-    # print(a.max(dim=-1).values,'\n', a.max(dim=-1).indices)
-    # print(a.max(dim=-1, keepdim = True).values,'\n', a.max(dim=-1).indices)
-    # print(a[...,-1])
-    # a = torch.arange(8).reshape(2,4)
-    # # b = torch.arange(0, 8, 4).unsqueeze(-1)
-    # b = torch.arange(2).reshape(2,1)
-    # print(a)
-    # print(b)
-    # # print(a[b])
-    # print(torch.gather(a,-2,b))
-    # dim 指定在 input 的哪个维度上查索引；
-    # index 是一个与输出同形状的张量，它的每个元素给出沿 dim 维度要取的索引值；
-    # 其他维度的坐标由 index 中该元素的位置决定；
-    # index 中的值必须在 [0, input.size(dim)) 范围内。
-    #
-    # a = torch.ones(3, 3)
-    # print(a, a.sum(dim=-1, keepdim=True), a.sum(dim=-1, keepdim=True).mean())
-
-    # a = torch.rand(2, 2, 2)
-    # b = torch.rand(1,2)
-    # c = torch.rand(1, 2)
-    # print(f'{a} \n {b} \n {c}')
-    # print(f'{a + b + c}')
-    # max 需要挤掉的原因， 广播发力了
-#
-#     print(torch.arange(8).reshape(2, 4))
-#     print(torch.arange(8).reshape(2, 4).size(-1))
+    a = torch.arange(1, 10).reshape(3, 3)
+    b = torch.ones([3, 3], dtype=torch.long)
+    print(a)
+    print(a.gather(-1, b))
+    print(a.unsqueeze(-1))

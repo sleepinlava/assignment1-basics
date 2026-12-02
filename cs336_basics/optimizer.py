@@ -58,6 +58,7 @@ class AdamW(torch.optim.Optimizer):
             beta_2 = group["beta_2"]
             eplison = group["epsilon"]
             weight_decay = group["weight_decay"]
+            tmp_lr = None
             for p in group["params"]:
                 if p.grad is None:
                     continue
@@ -98,11 +99,12 @@ class AdamW(torch.optim.Optimizer):
                 # adj_p = p - lr * (m) / (v + eplison) ** 0.5
                 p.copy_(p - lr_new * ((m) / (v**0.5 + eplison)))
 
-                lr = lr_new
+                tmp_lr = lr_new
 
                 state["t"] = t + 1
                 state["m"] = m
                 state["v"] = v
+            lr = tmp_lr
 
         return loss
 
@@ -112,7 +114,9 @@ def get_lr_cosine_schedule(t: int, lr_max: float, lr_min: float, t_w: int, t_c: 
     if t < t_w:
         result_lr = t / t_w * lr_max
     elif t_w <= t <= t_c:
-        result_lr = lr_min + 0.5 * (1 + math.cos((t - t_w) / (t_c - t_w) * math.pi)) * (lr_max - lr_min)
+        result_lr = lr_min + 0.5 * (1 + math.cos((t - t_w) / (t_c - t_w) * math.pi)) * (
+            lr_max - lr_min
+        )
     else:
         result_lr = lr_min
 
@@ -133,77 +137,5 @@ def gradient_clipping(params: Iterable[torch.nn.Parameter], l2_norm_max: float) 
             p.grad.copy_(fact * p.grad)
 
 
-# for p in params_list:
-#     _ = fact * p.grad
-#     p.grad.copy_(_)
-
-
-#     for v in params:
-#
-#
-#
-#     # if l2_norm < l2_norm_max:
-#     #     result = (l2_norm_max) / (l2_norm + eps)
-#     # else:
-#     #     result = l2_norm
-#     return params
-
-
-# torch.norm() -> calculate the tensor norm, implicit return L2 norm, explicit L1 norm, using `torch.norm(p = 1)`
-
-
 if __name__ == "__main__":
     pass
-
-    #     import torch
-    #
-    #     # 1. 模拟一个模型参数
-    #     para = torch.nn.Parameter(torch.ones(3))
-    #     params = [para]
-    #
-    #     # 2. 模拟你的错误代码
-    #     for p in params:
-    #         print(f"循环开始时，p的地址: {id(p)}, para的地址: {id(para)}")  # 地址相同
-    #
-    #         # 执行错误的非原位操作
-    #         p = p * 2  # p 的标签被撕下来，贴到了新张量上
-    #
-    #         print(f"执行 p = p * 2 后，p的地址: {id(p)}")  # 地址变了！
-    #         print(f"此时 para 的值: {para.data}")  # 依然是 1, 1, 1，没变！
-    #
-    #     print(f"循环结束后，para 的最终值: {para.data}")  # 依然是 1, 1, 1
-    #
-    #     a = 5
-    #     print(f"before a idx{id(a)}")
-    #     a = a * 2
-    #     print(f"after a idx{id(a)}")
-    #     print(10 - 6)
-    # a = torch.rand(5)
-    # b = torch.rand(5)
-    # print(a , b)
-    # print(torch.stack([a,b]))
-
-    #     # 错误写法：generator
-    #     def bad(params):
-    #         params = (p for p in params if p.grad is not None)
-    #         if not params:
-    #             print("空！")
-    #         total = sum(p.grad.sum() for p in params)   # 耗尽
-    #         count = sum(1 for p in params)              # 这里是 0
-    #         print(f"处理了 {count} 个参数")
-    #
-    #     # 正确写法：list
-    #     def good(params):
-    #         params = [p for p in params if p.grad is not None]
-    #         if not params:
-    #             print("空！")
-    #         total = sum(p.grad.sum() for p in params)   # 不耗尽
-    #         count = sum(1 for p in params)              # 正确计数
-    #         print(f"处理了 {count} 个参数")
-    #
-    #     model = torch.nn.Linear(10, 10)
-    #     loss = model(torch.rand(1, 10)).sum()
-    #     loss.backward()
-    #
-    #     print(bad(model.parameters()))
-    #     print(good(model.parameters()))
