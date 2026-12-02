@@ -131,41 +131,42 @@ def full_train(
     for t in range(train_times - run_times):
         train_loss = single_train(model, hyper_params, opt, train_data_list, t + run_times)
 
-        with torch.no_grad():
-            acc = evaluate_fn(model, vaild_data_list, hyper_params)
-
-            train_steps.append(t)
-            vaild_steps.append(t)
-            train_losses.append(train_loss.item())
-            vaild_acc.append(acc.item())
-
-            line1.set_data(train_steps, train_losses)
-            line2.set_data(vaild_steps, vaild_acc)
-
-            # 动态调整坐标轴
-            ax.relim()
-            bx.relim()
-            ax.autoscale_view()
-            bx.autoscale_view()
-
-            # refresh fig
-
-            fig_1.canvas.draw_idle()
-            fig_2.canvas.draw_idle()
-            plt.pause(0.01)
-            plt.pause(0.01)
-            fig_1.savefig("./loss.png")
-            fig_2.savefig("./acc.png")
+        acc = evaluate_fn(model, vaild_data_list, hyper_params)
 
         print(f"epoch is {t}, and the loss is {train_loss}, the acc is {acc}")
         # 使用t + run_times的目的
         # 因为我们这里实际上要实现在整个周期上进行学习率的正弦调节
         # 如果只使用t的话会丢失前面学习率的调节
-        if single_loss > train_loss and acc > total_acc:
+        if acc > total_acc:
             single_loss = min(single_loss, train_loss)
             total_acc = max(acc, total_acc)
             save_checkpoint(model, opt, t, output_path)
             torch.save(model.state_dict(), "full_weights.pth")
+
+        if t % 50 == 0:
+            with torch.no_grad():
+                train_steps.append(t)
+                vaild_steps.append(t)
+                train_losses.append(train_loss.item())
+                vaild_acc.append(acc.item())
+
+                line1.set_data(train_steps, train_losses)
+                line2.set_data(vaild_steps, vaild_acc)
+
+                # 动态调整坐标轴
+                ax.relim()
+                bx.relim()
+                ax.autoscale_view()
+                bx.autoscale_view()
+
+                # refresh fig
+
+                fig_1.canvas.draw_idle()
+                fig_2.canvas.draw_idle()
+                plt.pause(0.01)
+                plt.pause(0.01)
+                fig_1.savefig("./loss.png")
+                fig_2.savefig("./acc.png")
 
 
 if __name__ == "__main__":
@@ -180,41 +181,31 @@ if __name__ == "__main__":
         "train_times": 0,
         "max_lr": 3e-4,
         "min_lr": 3e-5,
-        "t_w": 5,
-        "t_c": 100,
+        "t_w": 500,
+        "t_c": 5000,
         "l2_norm_max": 1.0,
         "weight_decay": 0.1,
         "betas": (0.9, 0.99),
         "eps": (1e-8),
         "device": torch.device("cpu"),
-        "batch_size": 4,
-        "train_context_length": 64,
+        "batch_size": 8,
+        "train_context_length": 128,
     }
 
     model = transformer_lm(50257, 128, 2, 128, 4, 352, 10000.0, device=hyper_params["device"])
-    # model.load_state_dict(
-    #     torch.load(
-    #         "/home/sleepinlava/Projects/python/cs336/assignment1-basics/cs336_basics/test.pth",
-    #         map_location="cpu",
-    #         weights_only=True,
-    #     )
-    # )
-
-    # print(evaluate_fn(model, ))
 
     full_train(
-        "/home/sleepinlava/Projects/python/cs336/assignment1-basics/cs336_basics/test.bin",
-        "/home/sleepinlava/Projects/python/cs336/assignment1-basics/cs336_basics/vaild.bin",
-        "/home/sleepinlava/Projects/python/cs336/assignment1-basics/cs336_basics/test.pth",
+        "/home/sleepinlava/Projects/python/cs336/assignment1-basics/weights/tinystories_train.bin",
+        "/home/sleepinlava/Projects/python/cs336/assignment1-basics/weights/tinystories_valid.bin",
+        "/home/sleepinlava/Projects/python/cs336/assignment1-basics/weights/tinystories_test.pth",
         5000,
         model,
         hyper_params,
     )
 
-    # pass
-    # enc = tiktoken.get_en        gradient_clipping(model.parameters(), 1)
+    # # pass
     # with open(
-    #     "/home/sleepinlava/Projects/python/cs336/assignment1-basics/data/owt_valid.txt",
+    #     "/home/sleepinlava/Projects/python/cs336/assignment1-basics/data/TinyStoriesV2-GPT4-train.txt",
     #     encoding="utf-8",
     # ) as f:
     #     text = f.read()
@@ -222,97 +213,10 @@ if __name__ == "__main__":
     # bpe_model = BPEModel.load(
     #     "/home/sleepinlava/Projects/python/cs336/assignment1-basics/checkpoints/bpe_tinystory_gpt.pkl"
     # )
-    # # print(model.vocab.items())
     # ids = bpe_model.encode(text)
     # arr = np.array(ids, dtype=np.uint32)
-    # arr.tofile("vaild.bin")
+    # arr.tofile(
+    #     "/home/sleepinlava/Projects/python/cs336/assignment1-basics/weights/tinystories_train.bin"
+    # )
     # # print(arr[0:1000])
     # print(arr.max(), arr.shape, arr.size)
-
-    # plt.ion()  # plt的交互模式
-    # fig, ax = plt.subplots()
-    # train_losses = []
-    # train_steps = []
-
-    # (line,) = ax.plot([], [], label="Train Loss")
-    # ax.set_xlabel("train steps")
-    # ax.set_ylabel("train loss")
-    # ax.grid(True)
-    # ax.legend()
-
-    # # print(data[10:50])
-
-    # device = torch.device("cpu")
-    # x, y = data_load(data, 10, 16, device)
-
-    # model.train()
-
-    # for _ in range(60):
-    # ad_lr = get_lr_cosine_schedule(_, 10, 0.9, 10, 30)
-    #     for group in opt.param_groups:
-    #         group["lr"] = ad_lr
-
-    #     opt.zero_grad()
-
-    #     logistic = model(x)
-    #     loss = cross_entropy(logistic, y)
-    #     loss.backward()
-    #     # loss.backward()这里计算出来梯度后，就需要对可能大的梯度进行裁减
-    #     gradient_clipping(model.parameters(), 1)
-    #     opt.step()
-    #     # 按照参数根据梯度更新
-
-    #     with torch.no_grad():
-    #         train_steps.append(_)
-    #         train_losses.append(loss.item())
-
-    #         line.set_data(train_steps, train_losses)
-
-    #         # 动态调整坐标轴
-    #         ax.relim()
-    #         ax.autoscale_view()
-
-    #         # refresh fig
-
-    #         fig.canvas.draw_idle()
-    #         plt.pause(0.01)
-    #         plt.savefig("./loss.png")
-
-    #     #     plt.xlabel("x - train_times")
-    #     #     plt.ylabel("y - train_loss")
-    #     #     plt.plot(_, loss.item())
-    #     #     plt.grid(visible=True)
-    #     #     plt.show()
-
-    #     print(f"this is {_} times, and this epochs loss is {loss}")
-
-    # save_checkpoint(model, opt, 50, "./test.pth")
-
-    # model.state_dict()
-    # torch.save(model.state_dict(), "test.pth")
-
-    # logits = model(x)
-
-    # print(logits.shape, logits.size)
-
-    # print(x.dtype, y.dtype)
-    # print(data.dtype, data.shape, data.size)
-    # print(data.max())
-    # print(x[0:100])
-    # print(x.shape, x.dtype)
-
-    # logtis = model(x.to(torch.LongTensor()))
-    # pre = softmax(logtis, dim=-1).argmax(dim=-1)
-
-    # print(f"{pre}\n{logtis}")
-    # print(pre.shape, pre.dtype)
-    # print(y.shape, y.dtype)
-    # print(torch.tensor(pre == y))
-    # print([pre == y])
-    # print(bpe_model.vocab.get())
-    # a = ([1, 2, 3, 4], [2, 3, 4, 5])
-    # for x, y in a:
-    #     print(x, y)
-    # a = torch.ones(16).reshape(4, 4)
-    # print(a.numel())
-    

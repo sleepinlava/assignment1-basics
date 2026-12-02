@@ -17,10 +17,12 @@ class embedding(nn.Module):
         self.embedding_dim = embedding_dim
         self.device = device
 
-        embedding_shape_matrix = torch.ones(self.num_embeddings, self.embedding_dim, device=self.device)
+        embedding_shape_matrix = torch.ones(
+            self.num_embeddings, self.embedding_dim, device=self.device
+        )
         # in my opinion,
         # embedding_dim <-> batch_num | num_embeddings <-> seq_num
-        embedding_matrix = trunc_normal_(embedding_shape_matrix, a=-1, b=1)
+        embedding_matrix = trunc_normal_(embedding_shape_matrix, a=-3, b=3)
 
         self.weight = nn.Parameter(embedding_matrix)
         # embedding martix size is (num_embedding * embedding_dim)

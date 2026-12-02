@@ -1,5 +1,5 @@
 import torch
-from torch import nn, sigmoid
+from torch import nn, sigmoid, tensor
 
 from cs336_basics import linear
 
@@ -11,7 +11,11 @@ def silu(x: torch.Tensor) -> torch.Tensor:
 
 class positionwise_feedward(nn.Module):
     def __init__(
-        self, d_model: int, d_ff: int, device: torch.device | None = None, dtype: torch.device | None = None
+        self,
+        d_model: int,
+        d_ff: int,
+        device: torch.device | None = None,
+        dtype: torch.device | None = None,
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -55,7 +59,14 @@ class positionwise_feedward(nn.Module):
     def forward(self, x: torch.Tensor):
         # swiglu = new FFN
         # here we combine the gate-control with activate function
-        return self.weight_2.forward(self.silu(self.weight_1.forward(x)) * self.weight_3(x))
+
+        tensor_1 = self.weight_1(x)
+
+        tensor_2 = self.silu(tensor_1) * self.weight_3(x)
+
+        tensor_3 = self.weight_2(tensor_2)
+
+        return tensor_3
 
 
 if __name__ == "__main__":
